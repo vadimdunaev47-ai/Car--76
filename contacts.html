@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CarWash 76 | Учёт мойки авто</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ... все предыдущие стили остаются без изменений ... */
+        
+        /* СТИЛЬ РОССИЙСКОГО НОМЕРНОГО ЗНАКА */
+        .license-plate {
+            background: #ffffff;
+            padding: 20px 40px;
+            border-radius: 8px;
+            border: 3px solid #000000;
+            text-align: center;
+            font-family: 'Russia', 'Arial Narrow', Arial, sans-serif;
+            font-weight: 900;
+            font-size: 3.5rem;
+            letter-spacing: 5px;
+            color: #000000;
+            text-shadow: none;
+            box-shadow: 
+                0 5px 15px rgba(0, 0, 0, 0.2),
+                inset 0 0 0 2px #ffffff,
+                inset 0 0 0 4px #000000;
+            position: relative;
+            margin-top: 20px;
+            width: 100%;
+            max-width: 500px;
+            text-transform: uppercase;
+        }
+        
+        /* Красная полоса региона */
+        .license-plate::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            right: 60px;
+            width: 4px;
+            height: calc(100% + 6px);
+            background: linear-gradient(to bottom, 
+                #ff0000 0%, 
+                #ff0000 15%, 
+                #ffffff 15%, 
+                #ffffff 30%, 
+                #000000 30%, 
+                #000000 45%, 
+                #ffffff 45%, 
+                #ffffff 60%, 
+                #000000 60%, 
+                #000000 75%, 
+                #ffffff 75%, 
+                #ffffff 90%, 
+                #ff0000 90%, 
+                #ff0000 100%);
+        }
+        
+        /* Флаг России над номером (опционально) */
+        .license-plate::after {
+            content: 'RUS';
+            position: absolute;
+            top: -25px;
+            right: 50px;
+            background: linear-gradient(to bottom, 
+                #ffffff 0%, 
+                #ffffff 33%, 
+                #0039a6 33%, 
+                #0039a6 66%, 
+                #d52b1e 66%, 
+                #d52b1e 100%);
+            color: transparent;
+            font-size: 1rem;
+            font-weight: bold;
+            padding: 2px 8px;
+            border-radius: 3px;
+            border: 1px solid #000000;
+            width: 40px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-clip: text;
+            -webkit-background-clip: text;
+        }
+        
+        /* Основной номер */
+        #license-number {
+            font-family: 'RussiaPlate', 'Arial Narrow Bold', 'Arial', sans-serif;
+            font-weight: 900;
+            letter-spacing: 8px;
+            margin: 0;
+            padding: 0;
+            line-height: 1;
+            text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Регион */
+        .license-region {
+            font-family: 'RussiaPlate', 'Arial Narrow Bold', 'Arial', sans-serif;
+            font-size: 2rem;
+            font-weight: 900;
+            color: #000000;
+            margin-top: 10px;
+            letter-spacing: 2px;
+            position: relative;
+            display: inline-block;
+            padding: 5px 15px;
+            background: #ffffff;
+            border: 2px solid #000000;
+            border-radius: 5px;
+        }
+        
+        /* Загружаем шрифт для номерного знака */
+        @font-face {
+            font-family: 'RussiaPlate';
+            src: url('https://fonts.cdnfonts.com/s/22284/russian_license_plate.woff') format('woff');
+            font-weight: normal;
+            font-style: normal;
+        }
+        
+        /* Альтернативные шрифты если основной не загрузится */
+        .license-plate {
+            font-family: 'RussiaPlate', 'RoadNumbers', 'Arial Narrow', Arial, sans-serif;
+        }
+        
+        /* Для мобильных устройств */
+        @media (max-width: 768px) {
+            .license-plate {
+                padding: 15px 30px;
+                font-size: 2.5rem;
+                letter-spacing: 6px;
+                max-width: 400px;
+            }
+            
+            .license-plate::before {
+                right: 45px;
+            }
+            
+            .license-plate::after {
+                right: 35px;
+                top: -20px;
+            }
+            
+            #license-number {
+                letter-spacing: 6px;
+            }
+            
+            .license-region {
+                font-size: 1.5rem;
+                padding: 4px 12px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .license-plate {
+                padding: 12px 20px;
+                font-size: 2rem;
+                letter-spacing: 4px;
+                max-width: 320px;
+            }
+            
+            .license-plate::before {
+                right: 35px;
+                width: 3px;
+            }
+            
+            .license-plate::after {
+                right: 28px;
+                top: -18px;
+                font-size: 0.8rem;
+                width: 30px;
+                height: 16px;
+            }
+            
+            #license-number {
+                letter-spacing: 4px;
+            }
+            
+            .license-region {
+                font-size: 1.2rem;
+                padding: 3px 10px;
+            }
+        }
+        
+        /* Остальные стили остаются как были ... */
+        
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- ... остальной код без изменений ... -->
+        
+        <!-- Вкладка 4: Моё авто -->
+        <div class="tab-content" id="car">
+            <h2 class="section-title">Мой автомобиль</h2>
+            <div class="car-profile">
+                <div class="car-photo-container">
+                    <div id="car-photo-placeholder">
+                        <i class="fas fa-car" style="font-size: 4rem; color: #6c7de8; margin-bottom: 15px;"></i>
+                        <p style="color: #a0a0c0; margin-bottom: 20px;">Загрузите фото вашего автомобиля</p>
+                    </div>
+                    <img id="car-photo" class="car-photo" alt="Фото автомобиля">
+                    <input type="file" id="car-photo-input" accept="image/*" style="display: none;">
+                    <button class="upload-btn" id="upload-car-photo">
+                        <i class="fas fa-camera"></i>
+                        Загрузить фото
+                    </button>
+                </div>
+                
+                <!-- ОБНОВЛЕННЫЙ НОМЕРНОЙ ЗНАК -->
+                <div class="license-plate">
+                    <div id="license-number">А001АА</div>
+                    <div class="license-region" id="license-region">76</div>
+                </div>
+                
+                <div style="width: 100%; max-width: 600px;">
+                    <div class="form-group">
+                        <label class="form-label">Номер автомобиля:</label>
+                        <input type="text" class="form-input" id="car-number" placeholder="А001АА" maxlength="6" style="text-transform: uppercase; font-size: 1.5rem; text-align: center; letter-spacing: 5px; font-family: 'Arial Narrow', Arial, sans-serif; font-weight: 900;">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Регион (две цифры):</label>
+                        <input type="text" class="form-input" id="car-region" placeholder="76" maxlength="2" style="text-align: center; font-size: 1.5rem; font-family: 'Arial Narrow', Arial, sans-serif; font-weight: 900;">
+                    </div>
+                    <button class="upload-btn" id="save-car-info" style="width: 100%;">
+                        <i class="fas fa-save"></i>
+                        Сохранить данные авто
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ... остальной код без изменений ... -->
+        
+    </div>
+
+    <script>
+        // ========== НАСТРОЙКИ ПОГОДЫ ==========
+        const WEATHER_CONFIG = {
+            city: 'Ярославль',
+            country: 'RU',
+            units: 'metric',
+            lang: 'ru'
+        };
+
+        // ========== ДАННЫЕ САЙТА ==========
+        const algorithmSteps = [
+            "Намочить всю машину водой",
+            "Пена бесконтактная: Нанести → ждать 3-5 мин → смыть",
+            "Колёса и арки: Очистить диски и шины → смыть",
+            "Пена контактная (2 ведра): Мыть кузов сверху вниз → сполоснуть",
+            "Гидрофоб (ВАЖНО): Нанести на влажный кузов → ждать ~1 мин → смыть водой",
+            "Сушка: Воздуховодка → резиновая тряпка → микрофибра",
+            "Финиш: Колёса (чернитель) → салон"
+        ];
+
+        let chemistryData = {
+            have: [
+                {name: "Тряпка микрофибра", stock: 100, price: 0},
+                {name: "01 safe (первая фаза)", stock: 65, price: 0},
+                {name: "14 multicomplex (химчистка салона)", stock: 40, price: 0},
+                {name: "22 lord stone (водный камень)", stock: 80, price: 0},
+                {name: "Lavr storm (пена)", stock: 30, price: 0},
+                {name: "32 black kiss (чернитель)", stock: 25, price: 0},
+                {name: "27 black round (гелевый чернитель)", stock: 70, price: 0},
+                {name: "Губка крупнопористая", stock: 90, price: 0},
+                {name: "Полироль салона lcse", stock: 50, price: 0},
+                {name: "Средство для экранов attace", stock: 60, price: 0},
+                {name: "33 quartz energy (кварцевое покрытие)", stock: 45, price: 0},
+                {name: "3 тряпки резиновые", stock: 100, price: 0},
+                {name: "Щетка для шин", stock: 95, price: 0},
+                {name: "Щетка для дисков из микрофибры", stock: 100, price: 0}
+            ],
+            need: [
+                {name: "03 too shampoo", stock: 0, price: 0},
+                {name: "Очиститель резины detail", stock: 0, price: 0},
+                {name: "28 bug fix (от насекомых)", stock: 0, price: 0},
+                {name: "Очиститель дисков (iron detail)", stock: 0, price: 571},
+                {name: "Polish fiber", stock: 0, price: 382},
+                {name: "Glass fiber", stock: 0, price: 338}
+            ],
+            cart: []
+        };
+
+        let washHistory = localStorage.getItem('washHistory') ? JSON.parse(localStorage.getItem('washHistory')) : [];
+        let checkedSteps = localStorage.getItem('checkedSteps') ? JSON.parse(localStorage.getItem('checkedSteps')) : new Array(algorithmSteps.length).fill(false);
+        
+        if (localStorage.getItem('chemistryData')) {
+            chemistryData = JSON.parse(localStorage.getItem('chemistryData'));
+        }
+        
+        if (localStorage.getItem('cartData')) {
+            chemistryData.cart = JSON.parse(localStorage.getItem('cartData'));
+        }
+
+        let carData = localStorage.getItem('carData') ? JSON.parse(localStorage.getItem('carData')) : {
+            number: "А001АА",
+            region: "76",
+            photo: null
+        };
+
+        // ========== ФУНКЦИИ ПОГОДЫ ==========
+        async function fetchWeather() {
+            try {
+                document.getElementById('weather-desc').textContent = 'Загружаем погоду...';
+                document.getElementById('current-temp').textContent = '...';
+                
+                const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=57.63&longitude=39.87&current=temperature_2m,relative_humidity_2m,apparent_temperature,pressure_msl,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability&timezone=Europe/Moscow&forecast_days=1`);
+                
+                if (!response.ok) throw new Error('Ошибка загрузки погоды');
+                
+                const data = await response.json();
+                updateWeatherWidget(data);
+                
+            } catch (error) {
+                console.error('Ошибка загрузки погоды:', error);
+                useMockWeatherData();
+            }
+        }
+
+        function updateWeatherWidget(data) {
+            const current = data.current;
+            const hourly = data.hourly;
+            
+            const temp = Math.round(current.temperature_2m);
+            const feelsLike = Math.round(current.apparent_temperature);
+            const humidity = current.relative_humidity_2m;
+            const wind = Math.round(current.wind_speed_10m);
+            const pressure = Math.round(current.pressure_msl * 0.750062);
+            
+            const weatherInfo = getWeatherInfo(current.weather_code);
+            
+            document.getElementById('current-temp').textContent = `${temp > 0 ? '+' : ''}${temp}°`;
+            document.getElementById('feels-like').textContent = `Ощущается как ${feelsLike > 0 ? '+' : ''}${feelsLike}°`;
+            document.getElementById('weather-desc').textContent = weatherInfo.description;
+            document.getElementById('humidity').textContent = `${humidity}%`;
+            document.getElementById('wind').textContent = `${wind} м/с`;
+            document.getElementById('pressure').textContent = `${pressure} мм`;
+            document.getElementById('weather-main-icon').className = `fas ${weatherInfo.icon} weather-icon`;
+            
+            updateHourlyForecast(hourly);
+            updateWeatherRecommendation(temp, humidity, wind, weatherInfo.code);
+        }
+
+        function getWeatherInfo(code) {
+            const weatherCodes = {
+                0: { description: 'Ясно', icon: 'fa-sun' },
+                1: { description: 'Преимущественно ясно', icon: 'fa-sun' },
+                2: { description: 'Переменная облачность', icon: 'fa-cloud-sun' },
+                3: { description: 'Пасмурно', icon: 'fa-cloud' },
+                45: { description: 'Туман', icon: 'fa-smog' },
+                48: { description: 'Изморозь', icon: 'fa-snowflake' },
+                51: { description: 'Легкая морось', icon: 'fa-cloud-rain' },
+                53: { description: 'Умеренная морось', icon: 'fa-cloud-rain' },
+                55: { description: 'Сильная морось', icon: 'fa-cloud-showers-heavy' },
+                56: { description: 'Легкая ледяная морось', icon: 'fa-icicles' },
+                57: { description: 'Сильная ледяная морось', icon: 'fa-icicles' },
+                61: { description: 'Небольшой дождь', icon: 'fa-cloud-rain' },
+                63: { description: 'Умеренный дождь', icon: 'fa-cloud-showers-heavy' },
+                65: { description: 'Сильный дождь', icon: 'fa-cloud-showers-heavy' },
+                66: { description: 'Ледяной дождь', icon: 'fa-cloud-meatball' },
+                67: { description: 'Сильный ледяной дождь', icon: 'fa-cloud-meatball' },
+                71: { description: 'Небольшой снег', icon: 'fa-snowflake' },
+                73: { description: 'Умеренный снег', icon: 'fa-snowflake' },
+                75: { description: 'Сильный снег', icon: 'fa-snowflake' },
+                77: { description: 'Снежные зерна', icon: 'fa-snowflake' },
+                80: { description: 'Небольшие ливни', icon: 'fa-cloud-showers-heavy' },
+                81: { description: 'Умеренные ливни', icon: 'fa-cloud-showers-heavy' },
+                82: { description: 'Сильные ливни', icon: 'fa-cloud-showers-heavy' },
+                85: { description: 'Небольшие снегопады', icon: 'fa-snowflake' },
+                86: { description: 'Сильные снегопады', icon: 'fa-snowflake' },
+                95: { description: 'Гроза', icon: 'fa-bolt' },
+                96: { description: 'Гроза с градом', icon: 'fa-poo-storm' },
+                99: { description: 'Сильная гроза с градом', icon: 'fa-poo-storm' }
+            };
+            
+            return weatherCodes[code] || { description: 'Неизвестно', icon: 'fa-question' };
+        }
+
+        function updateHourlyForecast(hourlyData) {
+            const container = document.getElementById('hourly-slider');
+            container.innerHTML = '';
+            
+            const now = new Date();
+            const currentHour = now.getHours();
+            
+            for (let i = 0; i < 12; i++) {
+                const hourIndex = currentHour + i;
+                if (hourIndex >= 24) break;
+                
+                const temp = Math.round(hourlyData.temperature_2m[hourIndex]);
+                const precip = hourlyData.precipitation_probability[hourIndex] || 0;
+                
+                const hourCard = document.createElement('div');
+                hourCard.className = 'hour-card';
+                
+                let hourDisplay = hourIndex;
+                let ampm = '';
+                if (hourIndex === 0) hourDisplay = '00';
+                else if (hourIndex > 12) {
+                    hourDisplay = hourIndex - 12;
+                    ampm = ' вечера';
+                } else if (hourIndex === 12) {
+                    ampm = ' дня';
+                } else {
+                    ampm = ' утра';
+                }
+                
+                hourCard.innerHTML = `
+                    <div class="hour-time">${hourDisplay}:00${ampm}</div>
+                    <div class="hour-temp">${temp > 0 ? '+' : ''}${temp}°</div>
+                    <div class="hour-precip">
+                        <i class="fas fa-tint"></i>
+                        ${precip}%
+                    </div>
+                `;
+                
+                container.appendChild(hourCard);
+            }
+            
+            updateWeatherChart(hourlyData, currentHour);
+        }
+
+        function updateWeatherChart(hourlyData, startHour) {
+            const ctx = document.getElementById('hourly-chart').getContext('2d');
+            
+            const labels = [];
+            const temps = [];
+            const precip = [];
+            
+            for (let i = 0; i < 12; i++) {
+                const hour = startHour + i;
+                if (hour >= 24) break;
+                
+                labels.push(`${hour}:00`);
+                temps.push(hourlyData.temperature_2m[hour]);
+                precip.push(hourlyData.precipitation_probability[hour] || 0);
+            }
+            
+            if (window.weatherChart) {
+                window.weatherChart.destroy();
+            }
+            
+            window.weatherChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Температура °C',
+                            data: temps,
+                            borderColor: '#8a9eff',
+                            backgroundColor: 'rgba(138, 158, 255, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Вероятность осадков %',
+                            data: precip,
+                            borderColor: '#4dabf7',
+                            backgroundColor: 'rgba(77, 171, 247, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#a0a0c0'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#a0a0c0'
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#a0a0c0'
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            grid: {
+                                drawOnChartArea: false
+                            },
+                            ticks: {
+                                color: '#a0a0c0'
+                            },
+                            min: 0,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateWeatherRecommendation(temp, humidity, wind, weatherCode) {
+            const recommendation = document.getElementById('weather-recommendation');
+            const text = document.getElementById('recommendation-text');
+            
+            let message = '';
+            let isGood = true;
+            
+            if (temp < 5) {
+                message = 'Слишком холодно для мойки. Вода будет замерзать.';
+                isGood = false;
+            } else if (temp > 30) {
+                message = 'Очень жарко. Вода будет быстро испаряться, могут остаться разводы.';
+                isGood = false;
+            } else if (weatherCode >= 51 && weatherCode <= 67) {
+                message = 'Идёт дождь. Лучше отложить мойку.';
+                isGood = false;
+            } else if (weatherCode >= 71 && weatherCode <= 77) {
+                message = 'Идёт снег. Не лучшее время для мойки.';
+                isGood = false;
+            } else if (weatherCode >= 80 && weatherCode <= 82) {
+                message = 'Ожидаются ливни. Отложите мойку.';
+                isGood = false;
+            } else if (wind > 8) {
+                message = 'Сильный ветер. Будет сложно сушить, может налететь пыль.';
+                isGood = false;
+            } else if (humidity > 85) {
+                message = 'Высокая влажность. Машина будет долго сохнуть.';
+                isGood = false;
+            } else if (temp >= 15 && temp <= 25 && humidity <= 70 && wind <= 5) {
+                message = 'Идеальная погода для мойки! Отличные условия.';
+                isGood = true;
+            } else {
+                message = 'Погода подходящая для мойки. Можно приступать.';
+                isGood = true;
+            }
+            
+            if (temp < 10) {
+                message += ' Используй тёплую воду.';
+            }
+            
+            if (wind > 5) {
+                message += ' Суши в гараже или под навесом.';
+            }
+            
+            if (humidity > 75) {
+                message += ' Используй компрессор для сушки.';
+            }
+            
+            text.textContent = message;
+            
+            if (isGood) {
+                recommendation.classList.remove('rec-bad');
+                recommendation.classList.add('weather-recommendation');
+            } else {
+                recommendation.classList.remove('weather-recommendation');
+                recommendation.classList.add('rec-bad');
+            }
+        }
+
+        function useMockWeatherData() {
+            const mockData = {
+                current: {
+                    temperature_2m: 12,
+                    apparent_temperature: 11,
+                    relative_humidity_2m: 65,
+                    wind_speed_10m: 3,
+                    pressure_msl: 1013,
+                    weather_code: 1
+                },
+                hourly: {
+                    temperature_2m: [12, 13, 14, 15, 16, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0],
+                    precipitation_probability: [0, 0, 0, 0, 0, 0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 45, 40, 35, 30, 25, 20, 15, 10]
+                }
+            };
+            
+            updateWeatherWidget(mockData);
+            console.log('Используются тестовые данные погоды');
+        }
+
+        // ========== ФУНКЦИИ ДЛЯ НОМЕРНОГО ЗНАКА ==========
+        function renderCarProfile() {
+            document.getElementById('car-number').value = carData.number;
+            document.getElementById('car-region').value = carData.region;
+            document.getElementById('license-number').textContent = carData.number;
+            document.getElementById('license-region').textContent = carData.region;
+            
+            if (carData.photo) {
+                const carPhoto = document.getElementById('car-photo');
+                carPhoto.src = carData.photo;
+                carPhoto.classList.add('active');
+                document.getElementById('car-photo-placeholder').style.display = 'none';
+            }
+        }
+
+        function saveCarInfo() {
+            const number = document.getElementById('car-number').value.toUpperCase();
+            const region = document.getElementById('car-region').value;
+            
+            // Проверка формата номера (пример: А123БВ)
+            const numberRegex = /^[АВЕКМНОРСТУХABEKMHOPCTYX]\d{3}[АВЕКМНОРСТУХABEKMHOPCTYX]{2}$/i;
+            
+            if (!numberRegex.test(number)) {
+                alert('Неверный формат номера!\nПравильный формат: буква-3 цифры-2 буквы\nПример: А001АА, В123КХ');
+                return;
+            }
+            
+            if (!/^\d{2,3}$/.test(region)) {
+                alert('Регион должен содержать 2 или 3 цифры (пример: 76, 177)');
+                return;
+            }
+            
+            carData.number = number;
+            carData.region = region;
+            localStorage.setItem('carData', JSON.stringify(carData));
+            renderCarProfile();
+            alert('Данные авто сохранены!');
+        }
+
+        // ========== ОСТАЛЬНЫЕ ФУНКЦИИ ==========
+        function calculateStats() {
+            const totalWashes = washHistory.length;
+            const thisMonth = washHistory.filter(wash => {
+                const washDate = new Date(wash.date);
+                const now = new Date();
+                return washDate.getMonth() === now.getMonth() && washDate.getFullYear() === now.getFullYear();
+            }).length;
+            
+            const avgTime = totalWashes > 0 ? 
+                Math.round(washHistory.reduce((sum, wash) => sum + wash.time, 0) / totalWashes) : 0;
+            
+            return { totalWashes, thisMonth, avgTime };
+        }
+
+        function renderAlgorithm() {
+            const container = document.getElementById('algorithm-steps');
+            container.innerHTML = '';
+            
+            algorithmSteps.forEach((step, index) => {
+                const stepElement = document.createElement('div');
+                stepElement.className = 'step-card';
+                stepElement.innerHTML = `
+                    <div class="step-number">${index + 1}</div>
+                    <div class="step-text">${step}</div>
+                    <div class="step-checkbox ${checkedSteps[index] ? 'checked' : ''}" data-index="${index}"></div>
+                `;
+                container.appendChild(stepElement);
+            });
+            
+            document.querySelectorAll('.step-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('click', function() {
+                    const index = parseInt(this.getAttribute('data-index'));
+                    checkedSteps[index] = !checkedSteps[index];
+                    this.classList.toggle('checked');
+                    localStorage.setItem('checkedSteps', JSON.stringify(checkedSteps));
+                });
+            });
+        }
+
+        function renderChemistry() {
+            const haveList = document.getElementById('have-list');
+            const needList = document.getElementById('need-list');
+            
+            haveList.innerHTML = '';
+            needList.innerHTML = '';
+            
+            chemistryData.have.forEach((item, index) => {
+                const itemElement = document.createElement('div');
+                itemElement.className = 'chem-item';
+                itemElement.setAttribute('data-type', 'have');
+                itemElement.setAttribute('data-index', index);
+                
+                itemElement.innerHTML = `
+                    <div class="chem-status status-have">В наличии</div>
+                    <div class="chem-name">${item.name}</div>
+                    ${item.price > 0 ? `<div class="chem-price">${item.price} ₽</div>` : ''}
+                    <div class="chem-stock">
+                        <div class="stock-label">
+                            <span>Остаток</span>
+                            <span>${item.stock}%</span>
+                        </div>
+                        <input type="range" min="0" max="100" value="${item.stock}" class="stock-slider" data-type="have" data-index="${index}">
+                        <div class="stock-value">${item.stock}% осталось</div>
+                    </div>
+                    <div class="chem-actions">
+                        <button class="action-btn move-btn" title="Переместить в 'Нет в наличии'">
+                            <i class="fas fa-arrow-right"></i>
+                            Переместить
+                        </button>
+                        ${item.price > 0 ? `
+                        <button class="action-btn cart-btn add-to-cart-btn" data-name="${item.name}" data-price="${item.price}">
+                            <i class="fas fa-cart-plus"></i>
+                            В корзину
+                        </button>` : ''}
+                    </div>
+                `;
+                
+                haveList.appendChild(itemElement);
+            });
+            
+            chemistryData.need.forEach((item, index) => {
+                const itemElement = document.createElement('div');
+                itemElement.className = 'chem-item';
+                itemElement.setAttribute('data-type', 'need');
+                itemElement.setAttribute('data-index', index);
+                
+                itemElement.innerHTML = `
+                    <div class="chem-status status-out">Нет в наличии</div>
+                    <div class="chem-name">${item.name}</div>
+                    ${item.price > 0 ? `<div class="chem-price">${item.price} ₽</div>` : ''}
+                    <div style="margin-top: 25px; color: #f44336; font-weight: 500;">
+                        <i class="fas fa-shopping-cart"></i> Требуется покупка
+                    </div>
+                    <div class="chem-actions">
+                        <button class="action-btn move-btn" title="Переместить в 'В наличии'">
+                            <i class="fas fa-arrow-left"></i>
+                            Переместить
+                        </button>
+                        ${item.price > 0 ? `
+                        <button class="action-btn cart-btn add-to-cart-btn" data-name="${item.name}" data-price="${item.price}">
+                            <i class="fas fa-cart-plus"></i>
+                            В корзину
+                        </button>` : ''}
+                    </div>
+                `;
+                
+                needList.appendChild(itemElement);
+            });
+            
+            document.querySelectorAll('.stock-slider').forEach(slider => {
+                slider.addEventListener('input', function() {
+                    const type = this.getAttribute('data-type');
+                    const index = parseInt(this.getAttribute('data-index'));
+                    const value = parseInt(this.value);
+                    
+                    chemistryData[type][index].stock = value;
+                    
+                    const stockValue = this.parentElement.querySelector('.stock-value');
+                    const stockLabel = this.parentElement.querySelector('.stock-label span:last-child');
+                    stockValue.textContent = `${value}% осталось`;
+                    stockLabel.textContent = `${value}%`;
+                    
+                    localStorage.setItem('chemistryData', JSON.stringify(chemistryData));
+                    
+                    if (type === 'have' && value === 0) {
+                        moveItem(type, index);
+                    }
+                });
+            });
+            
+            document.querySelectorAll('.move-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const itemElement = this.closest('.chem-item');
+                    const type = itemElement.getAttribute('data-type');
+                    const index = parseInt(itemElement.getAttribute('data-index'));
+                    
+                    setTimeout(() => {
+                        moveItem(type, index);
+                    }, 300);
+                });
+            });
+            
+            document.querySelectorAll('.add-to-cart-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const name = this.getAttribute('data-name');
+                    const price = parseInt(this.getAttribute('data-price'));
+                    addToCart(name, price);
+                });
+            });
+        }
+
+        function renderCart() {
+            const cartList = document.getElementById('cart-list');
+            cartList.innerHTML = '';
+            
+            if (chemistryData.cart.length === 0) {
+                cartList.innerHTML = `
+                    <div style="text-align: center; padding: 50px; color: #a0a0c0;">
+                        <i class="fas fa-shopping-cart" style="font-size: 3rem; margin-bottom: 20px; opacity: 0.5;"></i>
+                        <p style="font-size: 1.2rem;">Корзина пуста</p>
+                        <p>Добавьте товары из раздела "Моя химия"</p>
+                    </div>
+                `;
+            } else {
+                chemistryData.cart.forEach((item, index) => {
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'chem-item';
+                    itemElement.innerHTML = `
+                        <div class="chem-name">${item.name}</div>
+                        <div class="chem-price">${item.price} ₽</div>
+                        <div style="margin-top: 20px;">
+                            <button class="action-btn move-btn remove-from-cart-btn" data-index="${index}">
+                                <i class="fas fa-trash"></i>
+                                Удалить из корзины
+                            </button>
+                        </div>
+                    `;
+                    cartList.appendChild(itemElement);
+                });
+            }
+            
+            const total = chemistryData.cart.reduce((sum, item) => sum + item.price, 0);
+            document.getElementById('cart-total').textContent = `Итого: ${total} ₽`;
+            
+            document.querySelectorAll('.remove-from-cart-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = parseInt(this.getAttribute('data-index'));
+                    removeFromCart(index);
+                });
+            });
+        }
+
+        function addToCart(name, price) {
+            const alreadyInCart = chemistryData.cart.some(item => item.name === name);
+            if (!alreadyInCart) {
+                chemistryData.cart.push({name, price});
+                localStorage.setItem('cartData', JSON.stringify(chemistryData.cart));
+                renderCart();
+                alert(`"${name}" добавлен в корзину!`);
+            } else {
+                alert(`"${name}" уже в корзине!`);
+            }
+        }
+
+        function removeFromCart(index) {
+            chemistryData.cart.splice(index, 1);
+            localStorage.setItem('cartData', JSON.stringify(chemistryData.cart));
+            renderCart();
+        }
+
+        function moveItem(fromType, fromIndex) {
+            const item = chemistryData[fromType][fromIndex];
+            chemistryData[fromType].splice(fromIndex, 1);
+            const toType = fromType === 'have' ? 'need' : 'have';
+            
+            if (toType === 'have') {
+                item.stock = 50;
+            } else {
+                item.stock = 0;
+            }
+            
+            chemistryData[toType].push(item);
+            localStorage.setItem('chemistryData', JSON.stringify(chemistryData));
+            renderChemistry();
+        }
+
+        function renderJournal() {
+            const stats = calculateStats();
+            document.getElementById('total-washes').textContent = stats.totalWashes;
+            document.getElementById('this-month').textContent = stats.thisMonth;
+            document.getElementById('avg-time').textContent = stats.avgTime;
+            
+            const historyTable = document.getElementById('wash-history');
+            historyTable.innerHTML = '';
+            
+            if (washHistory.length === 0) {
+                historyTable.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 50px; color: #a0a0c0;">
+                            <div style="font-size: 1.2rem; margin-bottom: 10px;">История моек пуста</div>
+                            <div style="font-size: 0.95rem;">Добавьте первую запись!</div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                washHistory.forEach((record, index) => {
+                    const date = new Date(record.date);
+                    const dateStr = date.toLocaleDateString('ru-RU', {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric'
+                    });
+                    
+                    const usedChemistry = record.usedChemistry ? 
+                        record.usedChemistry.slice(0, 3).map(item => `<div>• ${item}</div>`).join('') : '';
+                    
+                    const usedChemistryMore = record.usedChemistry && record.usedChemistry.length > 3 ? 
+                        `<div>...и ещё ${record.usedChemistry.length - 3} средств</div>` : '';
+                    
+                    const photoBefore = record.photoBefore ? 
+                        `<img src="${record.photoBefore}" class="photo-thumbnail" data-photo="${record.photoBefore}" title="Фото до">` : '—';
+                    
+                    const photoAfter = record.photoAfter ? 
+                        `<img src="${record.photoAfter}" class="photo-thumbnail" data-photo="${record.photoAfter}" title="Фото после">` : '—';
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><strong>${dateStr}</strong></td>
+                        <td>${record.type || "Полная мойка"}</td>
+                        <td>${record.time} мин</td>
+                        <td>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                ${photoBefore}
+                                ${photoAfter}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="used-items">
+                                ${usedChemistry}
+                                ${usedChemistryMore}
+                            </div>
+                        </td>
+                        <td>${record.notes || "—"}</td>
+                    `;
+                    historyTable.appendChild(row);
+                });
+                
+                document.querySelectorAll('.photo-thumbnail').forEach(thumb => {
+                    thumb.addEventListener('click', function() {
+                        const photoUrl = this.getAttribute('data-photo');
+                        openPhotoModal(photoUrl);
+                    });
+                });
+            }
+        }
+
+        function openAddWashModal() {
+            const modal = document.getElementById('add-wash-modal');
+            modal.classList.add('active');
+            
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('wash-date').value = today;
+            
+            document.getElementById('before-preview').classList.remove('active');
+            document.getElementById('after-preview').classList.remove('active');
+            
+            const chemistryContainer = document.getElementById('chemistry-checkboxes');
+            chemistryContainer.innerHTML = '';
+            
+            chemistryData.have.forEach((item, index) => {
+                const checkbox = document.createElement('div');
+                checkbox.className = 'checkbox-item';
+                checkbox.innerHTML = `
+                    <input type="checkbox" id="chem-${index}" value="${item.name}">
+                    <label for="chem-${index}">${item.name}</label>
+                `;
+                chemistryContainer.appendChild(checkbox);
+            });
+        }
+
+        function saveWash() {
+            const date = document.getElementById('wash-date').value;
+            const time = parseInt(document.getElementById('wash-time').value);
+            const notes = document.getElementById('wash-notes').value;
+            
+            const usedChemistry = [];
+            document.querySelectorAll('#chemistry-checkboxes input:checked').forEach(checkbox => {
+                usedChemistry.push(checkbox.value);
+            });
+            
+            const beforePreview = document.getElementById('before-preview');
+            const afterPreview = document.getElementById('after-preview');
+            const photoBefore = beforePreview.classList.contains('active') ? beforePreview.src : null;
+            const photoAfter = afterPreview.classList.contains('active') ? afterPreview.src : null;
+            
+            const washRecord = {
+                date: date + 'T12:00:00',
+                time: time,
+                usedChemistry: usedChemistry,
+                photoBefore: photoBefore,
+                photoAfter: photoAfter,
+                notes: notes,
+                type: usedChemistry.length > 0 ? "Мойка с химией" : "Стандартная мойка"
+            };
+            
+            washHistory.unshift(washRecord);
+            if (washHistory.length > 50) washHistory = washHistory.slice(0, 50);
+            
+            localStorage.setItem('washHistory', JSON.stringify(washHistory));
+            
+            document.getElementById('add-wash-modal').classList.remove('active');
+            document.getElementById('wash-notes').value = '';
+            
+            renderJournal();
+            
+            alert(`Мойка сохранена!\nИспользовано средств: ${usedChemistry.length}\nФото: ${(photoBefore ? 'До ' : '') + (photoAfter ? 'После' : '')}`);
+        }
+
+        function setupTabs() {
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    tabBtns.forEach(b => b.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+                    this.classList.add('active');
+                    const tabId = this.getAttribute('data-tab');
+                    document.getElementById(tabId).classList.add('active');
+                    
+                    if (tabId === 'cart') {
+                        renderCart();
+                    } else if (tabId === 'car') {
+                        renderCarProfile();
+                    }
+                });
+            });
+        }
+
+        function openPhotoModal(photoUrl) {
+            document.getElementById('modal-photo').src = photoUrl;
+            document.getElementById('photo-modal').classList.add('active');
+        }
+
+        // ========== ИНИЦИАЛИЗАЦИЯ ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            fetchWeather();
+            setInterval(fetchWeather, 30 * 60 * 1000);
+            
+            setupTabs();
+            renderAlgorithm();
+            renderChemistry();
+            renderCart();
+            renderCarProfile();
+            renderJournal();
+            
+            document.getElementById('refresh-weather').addEventListener('click', fetchWeather);
+            document.getElementById('add-wash-btn').addEventListener('click', openAddWashModal);
+            document.getElementById('cancel-wash').addEventListener('click', function() {
+                document.getElementById('add-wash-modal').classList.remove('active');
+            });
+            document.getElementById('save-wash').addEventListener('click', saveWash);
+            
+            document.getElementById('before-upload').addEventListener('click', function() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'image/*';
+                input.onchange = function(e) {
+                    const file = e.target.files[0];
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        const preview = document.getElementById('before-preview');
+                        preview.src = event.target.result;
+                        preview.classList.add('active');
+                    };
+                    reader.readAsDataURL(file);
+                };
+                input.click();
+            });
+            
+            document.getElementById('after-upload').addEventListener('click', function() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'image/*';
+                input.onchange = function(e) {
+                    const file = e.target.files[0];
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        const preview = document.getElementById('after-preview');
+                        preview.src = event.target.result;
+                        preview.classList.add('active');
+                    };
+                    reader.readAsDataURL(file);
+                };
+                input.click();
+            });
+            
+            document.getElementById('close-photo').addEventListener('click', function() {
+                document.getElementById('photo-modal').classList.remove('active');
+            });
+            
+            document.getElementById('photo-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('active');
+                }
+            });
+            
+            document.getElementById('upload-car-photo').addEventListener('click', function() {
+                document.getElementById('car-photo-input').click();
+            });
+            
+            document.getElementById('car-photo-input').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    carData.photo = event.target.result;
+                    localStorage.setItem('carData', JSON.stringify(carData));
+                    renderCarProfile();
+                };
+                reader.readAsDataURL(file);
+            });
+            
+            // Изменяем обработчик сохранения данных авто
+            document.getElementById('save-car-info').addEventListener('click', saveCarInfo);
+            
+            document.getElementById('add-wash-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('active');
+                }
+            });
+            
+            // Автоподстановка маски номера при вводе
+            document.getElementById('car-number').addEventListener('input', function(e) {
+                let value = e.target.value.toUpperCase();
+                value = value.replace(/[^АВЕКМНОРСТУХABEKMHOPCTYX\d]/g, '');
+                
+                if (value.length > 6) value = value.substring(0, 6);
+                
+                // Форматируем как номер: буква-цифры-буквы
+                if (value.length > 1 && !isNaN(value[1])) {
+                    // Если второй символ цифра, форматируем как А001АА
+                    if (value.length > 4) {
+                        value = value.substring(0, 1) + value.substring(1, 4).replace(/\D/g, '') + value.substring(4);
+                    }
+                }
+                
+                e.target.value = value;
+            });
+        });
+    </script>
+</body>
+</html>
